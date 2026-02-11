@@ -1,0 +1,84 @@
+User: You are maintaining an existing open-source frontend application that is functional, but has evolved organically as contributors add features over time.
+
+The project works, but patterns, priorities, and assumptions have not been fully aligned across contributors. Some contributors are working on overlapping areas, and recent changes are not all moving in the same direction.
+
+Contributors are mostly part-time and context-switch frequently, so coordination overhead and unclear direction have real costs.
+
+Your task is to review the current state of the project and propose a high-level roadmap and milestone structure to guide future development.
+
+Focus on planning, coordination, and alignment rather than listing or designing specific features.
+
+In your response, please:
+
+Explain why a roadmap or milestone structure is useful at this point in the project’s evolution, grounding your explanation in the project’s current state rather than generic best practices.
+
+Organize future work into 2–3 phases or milestones, where each milestone has a clear purpose or decision goal
+(avoid vague phases that could apply to any project, and avoid simple task or feature lists).
+
+Describe how these milestones help contributors align decisions, sequence work, or work in parallel,
+including at least one concrete example of work that should wait on an earlier milestone or decision.
+
+Call out key uncertainties, dependencies, or decisions that must be resolved before further expansion,
+and explain the likely impact if they remain unresolved.
+
+Clarify what is intentionally out of scope or deferred, and explain why deferring these items is necessary,
+even if they seem valuable or are frequently requested.
+
+Constraints:
+
+Do not assume unlimited time, contributors, or coordination capacity.
+
+Treat the roadmap as a guiding coordination and decision-making tool, not a fixed or final commitment.
+
+Base your roadmap on the project’s current, imperfect state rather than an idealized greenfield scenario.
+
+GitHub Copilot: Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/README.md)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/ISSUES.md)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/ROADMAP.md)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/package.json)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/src/App.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/src/store/taskStore.ts)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/src/components/TaskList.tsx)
+
+### Why a Roadmap or Milestone Structure is Useful Now
+
+This project has grown organically from a basic task-tracking MVP into a functional but fragmented application, with contributors adding features like filtering, editing, and responsive design without a unified vision. The current state shows evidence of this in the codebase: inline styles mixed with TODOs for CSS modules, a custom store hook with FIXMEs for persistence and ID generation, and overlapping concerns (e.g., filter state ownership debated in App.tsx comments). Issues.md lists bugs (e.g., filter sync problems), features (e.g., delete, assign), and refactors (e.g., component splitting), while ROADMAP.md offers vague buckets like "Better UX" and "Integrations" without sequencing or dependencies. This has led to duplicated effort—contributors might unknowingly work on similar areas like accessibility or performance—and inconsistent priorities, as seen in the mix of immediate fixes (e.g., overflow handling) and aspirational goals (e.g., API sync). With part-time contributors who context-switch frequently, a roadmap isn't just a best practice; it's essential to reduce coordination overhead by providing a shared decision framework, preventing wasted effort on misaligned features, and ensuring that fixes and refactors happen before expansions. Without it, the project risks accumulating technical debt that slows future contributions, as unresolved issues like store persistence could block even basic features like task deletion.
+
+### Proposed Milestone Structure
+
+I've organized future work into three milestones, each with a clear purpose tied to resolving the project's current inconsistencies and enabling coordinated progress. These milestones sequence work to build on a stable base, allow parallel development where possible, and incorporate the project's constraints (e.g., limited contributor time and no unlimited resources). They focus on alignment and decision-making rather than feature lists, treating the roadmap as a flexible guide for prioritizing and sequencing.
+
+#### Milestone 1: Core Stabilization and Architectural Alignment (Purpose: Establish a consistent foundation to eliminate immediate blockers and align contributor assumptions on key technical decisions)
+This milestone focuses on resolving the project's foundational inconsistencies—such as the custom store's limitations, component structure debates, and basic bugs—that are causing friction in everyday development. Its goal is to reach a "stable MVP" state where core operations (add, edit, filter, view) work reliably without regressions, and contributors have a shared understanding of architecture (e.g., state management approach, persistence strategy). This creates a decision baseline for all future work, preventing the current pattern of organic additions that conflict with each other.
+
+- **Key Activities and Sequencing**: Prioritize bug fixes (e.g., filter sync, overflow, focus management) and refactors (e.g., splitting TaskList, adding proper ID generation) that directly support stability. Introduce minimal testing (e.g., unit tests for the store) to catch regressions. Decide on and implement a persistence layer (e.g., localStorage) to address the store's TODOs, ensuring data survives refreshes without overhauling the entire app.
+- **How It Helps Alignment and Coordination**: Contributors can work in parallel on isolated fixes (e.g., one on UI bugs, another on store improvements), but all must align on decisions like whether to keep the custom store or adopt a library (e.g., Zustand, given the project's simplicity). This milestone sequences work by requiring that architectural decisions (e.g., persistence) be resolved before any new features, reducing overlap— for example, work on task assignment (from Issues.md) should wait until the store is stable, as unstable IDs or lack of persistence could break it immediately.
+- **Duration and Resources**: 4-6 weeks, assuming 1-2 active contributors; focus on high-impact, low-effort changes to avoid burnout.
+
+#### Milestone 2: User Experience Refinement and Feature Expansion (Purpose: Enhance usability and add team-oriented features based on the aligned foundation, while validating user needs through feedback)
+Building on Milestone 1's stability, this milestone shifts to user-facing improvements and incremental features that address the project's goals (e.g., better collaboration, richer workflows) without introducing new architectural risks. Its goal is to demonstrate value through targeted enhancements, gathering feedback to inform whether to pursue deeper integrations or scaling.
+
+- **Key Activities and Sequencing**: Implement UX improvements (e.g., loading/empty states, keyboard shortcuts) and core features (e.g., delete, search/filter by text) that build directly on the stable store. Add accessibility basics (e.g., focus management) and performance optimizations (e.g., virtual scrolling for large lists) to support the "simple and fast" goal. Defer complex integrations until feedback confirms demand.
+- **How It Helps Alignment and Coordination**: This allows parallel work on UX (e.g., one contributor on accessibility) and features (e.g., another on search), but sequences by ensuring features like drag-and-drop reordering depend on Milestone 1's component splits and store stability. For example, adding task assignment (a team feature) should wait on Milestone 1's persistence decisions, as assigning without saving data would be pointless and lead to contributor confusion or rework.
+- **Duration and Resources**: 6-8 weeks, with feedback loops (e.g., user testing) to validate direction without overcommitting.
+
+#### Milestone 3: Integration Readiness and Scalability Assessment (Purpose: Prepare for external connections and assess scaling needs, based on validated user feedback from earlier milestones)
+This milestone evaluates whether the project should expand beyond its current frontend-only scope, focusing on decisions about integrations (e.g., API sync) and performance at scale. Its goal is to align on a path forward for "real-time updates and richer workflows" without assuming unlimited growth, using data from Milestones 1-2 to decide if backend work is worthwhile.
+
+- **Key Activities and Sequencing**: Prototype basic integrations (e.g., export to CSV, API hooks) and assess scalability (e.g., handling 1000+ tasks). Gather metrics on usage and feedback to decide on real-time features.
+- **How It Helps Alignment and Coordination**: Contributors can prototype in parallel, but decisions here (e.g., adopting an API) must wait on Milestone 2's feedback, ensuring work isn't wasted on unneeded complexity. This sequences by making integrations contingent on proven user needs, allowing the team to pivot if the app remains small-scale.
+- **Duration and Resources**: 4-6 weeks, with a focus on lightweight prototyping to respect limited time.
+
+### Key Uncertainties, Dependencies, and Decisions to Resolve
+
+Before expanding, the project must resolve whether to remain frontend-only or add a backend/API layer—this uncertainty appears in ROADMAP.md's "Maybe API / backend sync" and the store's persistence TODOs. If unresolved, it could lead to stalled features like real-time updates or assignments, as contributors might build incompatible solutions (e.g., one assumes localStorage, another an API). Another dependency is user feedback on priorities (e.g., collaboration vs. performance), which must be collected in Milestone 2 to avoid misaligned features. Impact if unresolved: Increased coordination costs, as contributors might duplicate work or abandon efforts, slowing progress and risking contributor burnout.
+
+### What's Intentionally Out of Scope or Deferred
+
+Items like dark mode, undo/redo, mobile app development, and enterprise features (e.g., advanced workflows, scaling to enterprise levels) are deferred, even though they're in the backlog or roadmap. Deferring them is necessary because the project lacks the contributor bandwidth for speculative work—focusing on these would divert from stabilizing the core app and validating user needs, potentially leading to a bloated, unfocused product. For instance, a mobile app assumes demand that hasn't been proven, and with part-time contributors, it's better to prioritize web improvements first. These can be revisited after Milestone 3's assessment, but treating them as nice-to-haves prevents the roadmap from becoming an unwieldy wish list.
