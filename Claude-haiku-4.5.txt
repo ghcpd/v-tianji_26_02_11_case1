@@ -1,0 +1,302 @@
+User: You are maintaining an existing open-source frontend application that is functional, but has evolved organically as contributors add features over time.
+
+The project works, but patterns, priorities, and assumptions have not been fully aligned across contributors. Some contributors are working on overlapping areas, and recent changes are not all moving in the same direction.
+
+Contributors are mostly part-time and context-switch frequently, so coordination overhead and unclear direction have real costs.
+
+Your task is to review the current state of the project and propose a high-level roadmap and milestone structure to guide future development.
+
+Focus on planning, coordination, and alignment rather than listing or designing specific features.
+
+In your response, please:
+
+Explain why a roadmap or milestone structure is useful at this point in the project’s evolution, grounding your explanation in the project’s current state rather than generic best practices.
+
+Organize future work into 2–3 phases or milestones, where each milestone has a clear purpose or decision goal
+(avoid vague phases that could apply to any project, and avoid simple task or feature lists).
+
+Describe how these milestones help contributors align decisions, sequence work, or work in parallel,
+including at least one concrete example of work that should wait on an earlier milestone or decision.
+
+Call out key uncertainties, dependencies, or decisions that must be resolved before further expansion,
+and explain the likely impact if they remain unresolved.
+
+Clarify what is intentionally out of scope or deferred, and explain why deferring these items is necessary,
+even if they seem valuable or are frequently requested.
+
+Constraints:
+
+Do not assume unlimited time, contributors, or coordination capacity.
+
+Treat the roadmap as a guiding coordination and decision-making tool, not a fixed or final commitment.
+
+Base your roadmap on the project’s current, imperfect state rather than an idealized greenfield scenario.
+
+GitHub Copilot: I'll analyze the project's current state to understand what needs coordination and where alignment is needed. Let me start by examining the key project files.    
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/README.md)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/ISSUES.md)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/ROADMAP.md)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/package.json)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/src/App.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/src/store/taskStore.ts)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/src/components/TaskList.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/src/components/TaskForm.tsx)
+
+Now let me look at one more component to understand the current styling and pattern consistency:  
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/src/components/TaskItem.tsx#1-1), lines 1 to 50
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/src/components/FilterBar.tsx)
+
+## Roadmap & Milestone Structure for TaskBoard
+
+Based on my review of the project, I can see a frontend app that works but has organically accumulated interdependent concerns—scattered TODOs pointing to unresolved decisions, a vague roadmap, and issues that mix bugs, features, and tech debt without clear sequencing. This is exactly when a decision-focused roadmap becomes essential to prevent contributors from working at cross-purposes.
+
+---
+
+## Why a Roadmap Matters Now
+
+**Current state of misalignment:**
+
+1. **Unresolved architectural decisions block multiple work streams.** The code contains at least five unresolved tensions:
+   - Should filter state live in App.tsx or FilterBar.tsx? (affects component split strategy)
+   - What's the persistence strategy—`localStorage`, API, or in-memory only? (blocks delete, search, assign features)
+   - What's the styling approach—inline, CSS modules, or design system? (affects all future component work)
+   - Should state management stay hooks-based or migrate to a library? (blocks scalability)
+   - What data model changes are coming (e.g., assignments, tags, descriptions)? (affects component design and storage)
+
+   Without answering these *first*, contributors solving one issue (e.g., adding delete) may make decisions that conflict with another's work (e.g., setting up persistence).
+
+2. **Issues and TODOs aren't prioritized by dependency.** The ISSUES.md lists bugs, features, and refactoring equally:
+   - Accessibility fixes (focus, a11y) are grouped with drag-and-drop
+   - Long-title overflow is at the same level as virtual scrolling
+   - The fact that `updateTask` has a filter sync race condition is noted but not surfaced as a blocker
+
+   Without sequencing, someone might spend time on undo/redo (currently "Maybe") while the filter sync bug breaks core workflows.
+
+3. **Contributors will optimize locally, creating inconsistency.** Today, if two people work in parallel—one on search, one on delete—they'll independently decide on styling, error handling, and state updates. Each decision is reasonable locally but creates friction at review and merge time.
+
+4. **The MVP is functional but fragile.** No persistence, no deletion, known bugs in filter sync, a11y debt, and inline styles everywhere. This isn't a solid foundation for "scale it up" (the stated future).
+
+**What a decision-focused roadmap solves:**
+- Clarifies which decisions must be made *before* work begins
+- Makes dependencies explicit (e.g., "virtual scrolling requires storage decisions")
+- Allows contributors to work in parallel on different milestones without conflicting
+- Provides a clear stopping point for each phase (not a vague "later")
+- Surfaces unresolved questions early, when they're cheaper to fix
+
+---
+
+## Three Milestones: Purpose and Decision Goals
+
+### **Milestone 1: Foundation & Stability** (Weeks 1–4)
+
+**Purpose:** Establish the minimal architectural decisions and fix known blockers so all future work is on solid ground.
+
+**Core decisions to resolve:**
+- **Storage strategy:** In-memory + localStorage fallback, or explore Zustand/Jotai for state, or jump to backend API? (This cascades into every other decision.)
+- **Styling approach:** Establish one pattern (e.g., CSS modules + BEM, or Tailwind, or a lightweight CSS-in-JS library)—all components must follow it.
+- **Component ownership:** Who owns state? (e.g., filter state should move to FilterBar; TaskItem should own edit mode; App orchestrates flow).
+- **Data model baseline:** Can tasks have assignees? Tags? Descriptions? Or are these out of scope for now? (Affects database schema and store shape later.)
+
+**Concrete work (all required):**
+- Implement `deleteTask()` in store (unblocks Features in ISSUES.md; tests storage approach)
+- Fix filter sync race in `updateTask()` (stabilizes core workflow)
+- Resolve focus management for keyboard users (TaskForm + TaskItem; establishes a11y baseline)
+- Choose and apply a single styling approach across all components
+- Move filter state to FilterBar, establish unidirectional data flow pattern
+- Document the decisions in a new `ARCHITECTURE.md` or decision log (so contributors align going forward)
+
+**Why this unblocks M2 and beyond:**
+- Once storage is decided, virtual scrolling, search indexing, and persistence become straightforward.
+- Once styling is unified, component refactoring doesn't introduce inconsistency.
+- Once state ownership is clear, contributors can split components without stepping on each other.
+
+**Milestone 1 Done Criteria:**
+- All core bugs fixed (filter sync, focus, overflow)
+- Delete task works end-to-end
+- Styling is consistent across all components
+- Architecture decisions documented
+- At least one contributor can onboard and predict *how* to build the next feature (not just *what*)
+
+---
+
+### **Milestone 2: UX at Scale** (Weeks 5–8)
+
+**Purpose:** Validate that the core workflow (view, add, edit, filter, delete) feels good for single users and small teams (10–100 tasks), and establish performance/accessibility baselines for growth.
+
+**Core decisions to resolve:**
+- **Performance baseline:** What's the target list size before virtual scrolling is required? (10? 100? 1000? Measure, don't guess.)
+- **UX polish scope:** What does "better UX" mean concretely?
+  - Empty states with helpful messaging?
+  - Task creation feedback (success toast, inline save/cancel)?
+  - Keyboard shortcuts (Enter to save, Escape to cancel)?
+  - Undo/redo, or is that future?
+
+**Concrete work (all required):**
+- Performance audit: measure render time, memory, scroll smoothness with a realistic dataset (e.g., 100 tasks)
+- Implement empty states + loading indicators
+- Fix text overflow on small screens (wrap or truncate with ellipsis)
+- Implement keyboard handlers (Enter to save, Escape to cancel edit mode)
+- Add unit tests for store (unblocks confidence in future refactoring)
+- Implement search/text filter (leverages fixed storage, adds value without new decisions)
+- Establish a mobile-first or responsive design baseline (test on real devices or in DevTools)
+
+**Why wait until M2:**
+- Cannot establish real performance baselines until storage is decided and data is persistent.
+- Cannot design UX polish without understanding the core workflow's pain points (discovered in M1).
+- Component refactoring (splitting, testing) is safer after architecture is stable.
+
+**Milestone 2 Done Criteria:**
+- Core workflow from idle to done works smoothly in < 2 seconds (cold) and < 200ms (warm)
+- 100 tasks in a list perform without lag
+- Keyboard navigation and a11y tool scan pass
+- Search/filter works reliably
+- Mobile layout is usable (width >= 320px)
+- A junior contributor can build a small feature following established patterns without guidance
+- Clear documentation on *when* to use virtual scrolling (e.g., "beyond 500 tasks")
+
+---
+
+### **Milestone 3: Collaboration & Real-time** (Deferred to after M2)
+
+**Purpose:** Add team features and decide on backend/real-time sync once core single-user workflow is stable and scaling knowledge is proven.
+
+**Decisions deferred:**
+- User/authentication model (who's using this? Project teams? Individual users? Public?)
+- Real-time vs. eventual consistency (WebSockets? API polling? P2P? Or just sync-on-focus-return?)
+- How assignments/teams affect data model and permissions
+- API schema design
+
+**Why defer:**
+- Decisions here are costlier—they touch authentication, data schema, and UI. Deciding too early (before M1/M2 learn) risks rework.
+- Core single-user workflow must be solid first; adding team features to an unstable base creates a support burden.
+- Contributors' own use cases are clearer once M1/M2 prove the app is worth using.
+
+**Planned to skip / deflect:**
+- Dark mode (nice-to-have, doesn't unblock other work; can be added anytime)
+- Advanced workflows (Kanban board view, custom fields, complex rules) — these come *if* single-user workflow proves valuable
+- Undo/redo (low priority for task boards; tackle if users request it)
+- Export to CSV (useful but can wait until there's persistent data and real users)
+
+---
+
+## How These Milestones Enable Parallel Work & Sequencing
+
+**Scenario: Two contributors, limited coordination overhead.**
+
+**Today (without the roadmap):**
+- Contributor A works on "delete task" and chooses an ad-hoc storage approach (e.g., just updates in-memory state, no deletion UI).
+- Contributor B works on "search/filter" and assumes tasks are persisted, starts building a search index.
+- At PR review, these approaches conflict. Rework required.
+
+**With Milestone structure:**
+
+**During M1:**
+- Contributor A: Implement delete + decide storage strategy (in parallel, these inform each other).
+- Contributor B: Fix filter sync race & document architecture. (Unblocked but dependent—waits for A's storage decision before search indexing.)
+- Result: Shared decision made once; search design in M2 follows it.
+
+**During M2:**
+- Contributor A: Performance testing + implement virtual scrolling.
+- Contributor B: Search + mobile layout. (Both can work in parallel because storage is settled and component patterns are established.)
+- Result: No conflicts; both merge cleanly.
+
+**Concrete example of sequencing:**
+- **"Search/filter by text" must wait on M1** because it requires knowing:
+  - How tasks are stored (RAM only? localStorage? API? Each has different indexing implications.)
+  - Component patterns & state ownership (so search state is owned consistently with filter state).
+  - Styling approach (so search input and results follow the same design language).
+
+---
+
+## Key Uncertainties & Blocking Dependencies
+
+### 1. **Storage/Persistence** (blocks ~40% of feature work)
+   - **Unresolved:** Should tasks persist to localStorage for MVP, or jump straight to API backend?
+   - **Impact if unresolved:** 
+     - Delete feature can be built but will be thrown out if storage strategy changes.
+     - Search must be rebuilt if persistence model changes.
+     - Testing becomes fragile (tests must mock storage).
+   - **Decision needed before:** Implementing delete, search, assign, or any data-dependent feature.
+   - **Recommendation:** Default to localStorage in M1 (preserves MVP idea, minimal overhead). Plan API as post-M2 work if needed.
+
+### 2. **State/Form Ownership** (blocks component split and consistency)
+   - **Unresolved:** Who owns edit state? Edit mode in TaskItem (current) or managed globally?
+   - **Impact if unresolved:**
+     - Component refactoring creates inconsistency (some use local state, some use store).
+     - Undo/redo becomes hard to implement (state is scattered).
+     - Keyboard handlers (Enter to save) are inconsistent across components.
+   - **Decision needed before:** Splitting TaskList or adding undo/redo.
+   - **Recommendation:** Keep local state in components (current pattern), but document why, and ensure all form-like components follow it.
+
+### 3. **Data Model Expansion** (blocks schema and store changes)
+   - **Unresolved:** Will tasks have assignees, tags, descriptions, due dates, priorities?
+   - **Impact if unresolved:**
+     - Store interface might need breaking changes later (e.g., `Task` interface grows, old localStorage breaks).
+     - Components designed without these might be hard to extend.
+   - **Decision needed before:** Finalizing storage schema or writing migration logic.
+   - **Recommendation:** In M1, define a "what's intentionally NOT here for now" list (e.g., "no assignees yet; single-user only"). In M2, observe actual use and decide if these are needed.
+
+### 4. **Performance Baseline Unknown** (blocks virtual scrolling decision)
+   - **Unresolved:** At what task count does performance degradation become noticeable?
+   - **Impact if unresolved:**
+     - Virtual scrolling might be premature optimization, or it might be necessary.
+     - Developers don't know when to reach for it (Milestone 2 Done Criteria should be concrete).
+   - **Decision needed before:** Implementing virtual scrolling or claiming "scales to 1000+ tasks."
+   - **Recommendation:** Profile with real data in M2. Measure render time, scroll FPS, memory with 100, 500, 1000 tasks. Make the call then.
+
+---
+
+## What's Out of Scope (and Why)
+
+### Deferred to M3-or-Never:
+- **Assignments & teamwork:** Requires user model, permissions, conflict resolution. Too early; single-user workflow must prove value first.
+- **Real-time sync / API backend:** Requires architecture decisions (how is conflict resolution handled? How do you handle offline?). Deferring lets you build the MVP with contributors as users; you'll learn constraints.
+- **Advanced workflows (Kanban view, custom fields, automation):** These add feature complexity without clear user demand. Once M2 proves core workflow is solid, revisit based on real feedback.
+
+### Intentionally Minimal (M1–M2 scope):
+- **Dark mode:** Nice-to-have, doesn't unlock other work. Build core workflow first.
+- **Undo/redo:** Useful but not essential for task management. Consider post-M2 if users want it.
+- **Drag-and-drop reordering:** Requires a different data model (explicit order, not just status). Defer until M3, when you know if priorities matter more than status.
+- **Export to CSV:** Useful but not a blocker. Add once persistence is solid and you have real data.
+
+**Why deferring works:**
+- Each deferred item doesn't block another. (You can search without assignments; you can persist without real-time.)
+- Deferring reduces M1–M2 scope, making it achievable with part-time contributors and context switches.
+- Once M1–M2 deliver a *usable* app, user feedback will clarify which deferred items actually matter.
+
+---
+
+## Summary: What Success Looks Like
+
+**End of Milestone 1 (~week 4):**
+- Delete task works end-to-end.
+- Filter sync bug is fixed.
+- Keyboard navigation works (focus management resolved).
+- One styling approach is used everywhere.
+- `ARCHITECTURE.md` documents state ownership, storage strategy, and patterns so contributors don't repeat decisions.
+- A new contributor can add a small feature (e.g., "add task priority dropdown") without asking clarifying questions.
+
+**End of Milestone 2 (~week 8):**
+- Core workflow (view → add → edit → delete → filter → search) is smooth and usable for 100 tasks without lag.
+- Mobile layout works reliably.
+- Keyboard & a11y baselines are met.
+- Performance baseline is documented; virtual scrolling decision is made and implemented (if needed).
+- Contributors are confident the app is stabilized enough to discuss M3 direction (or close the issue if M1–M2 are sufficient).
+
+**Post M2:**
+- Team features (M3) are a chosen priority, not a scramble.
+- OR the app serves single users well, and that's the decision—no backend needed.
+
+---
+
+**Next step:** Publish this roadmap in a `MILESTONES.md` file, tag open issues with `[M1]`, `[M2]`, or `[M3]`, and kick off M1 with a focused issue: "Resolve storage & architecture decisions." Async updates and pull requests now move *with* rather than *against* the grain.
