@@ -1,0 +1,143 @@
+User: You are maintaining an existing open-source frontend application that is functional, but has evolved organically as contributors add features over time.
+
+The project works, but patterns, priorities, and assumptions have not been fully aligned across contributors. Some contributors are working on overlapping areas, and recent changes are not all moving in the same direction.
+
+Contributors are mostly part-time and context-switch frequently, so coordination overhead and unclear direction have real costs.
+
+Your task is to review the current state of the project and propose a high-level roadmap and milestone structure to guide future development.
+
+Focus on planning, coordination, and alignment rather than listing or designing specific features.
+
+In your response, please:
+
+Explain why a roadmap or milestone structure is useful at this point in the project’s evolution, grounding your explanation in the project’s current state rather than generic best practices.
+
+Organize future work into 2–3 phases or milestones, where each milestone has a clear purpose or decision goal
+(avoid vague phases that could apply to any project, and avoid simple task or feature lists).
+
+Describe how these milestones help contributors align decisions, sequence work, or work in parallel,
+including at least one concrete example of work that should wait on an earlier milestone or decision.
+
+Call out key uncertainties, dependencies, or decisions that must be resolved before further expansion,
+and explain the likely impact if they remain unresolved.
+
+Clarify what is intentionally out of scope or deferred, and explain why deferring these items is necessary,
+even if they seem valuable or are frequently requested.
+
+Constraints:
+
+Do not assume unlimited time, contributors, or coordination capacity.
+
+Treat the roadmap as a guiding coordination and decision-making tool, not a fixed or final commitment.
+
+Base your roadmap on the project’s current, imperfect state rather than an idealized greenfield scenario.
+
+GitHub Copilot: ## Why a roadmap matters now ✅
+
+The repo is functional but *organically grown*: files like `src/components/*` and `store/taskStore.ts` show contributors have implemented overlapping UI and state patterns. With mostly part-time contributors who frequently context-switch, this causes duplicated effort, conflicting refactors, and drifting priorities. A lightweight roadmap turns ambiguous expectations into shared, time-boxed decision points so contributors can:
+
+- Make safe, incremental changes without redoing each other's work.
+- Prioritize decisions (e.g., canonical task model, state shape, testing baseline) before broad development continues.
+- Reduce coordination load by signaling what should wait vs. what can be done in parallel.
+
+---
+
+## Proposed roadmap — 3 milestone phases (concise, decision-focused) 🎯
+
+Each milestone is a coordination-and-decision milestone (not a feature backlog). Keep them small and measurable.
+
+### Milestone A — Stabilize the foundations (Decision: project-wide conventions)
+Purpose: Agree on minimal structural rules and tools so contributors can move quickly without stepping on each other.
+Decision goals:
+- Adopt a small set of conventions: component structure, state ownership (single store vs component state), code style, TypeScript strictness level, linting rules, and PR workflow.
+- Establish automated checks (lint + unit tests) for PR gating.
+Why first: prevents new work from increasing entropy.
+
+Concrete outputs (examples):
+- `CONTRIBUTING.md` + `PR_TEMPLATE.md` added.
+- `eslint` + `prettier` and basic test runner added to CI.
+- A short ADR (e.g., `docs/DECISIONS.md`) stating decision: “Task store API is the single source of truth for tasks.”
+
+Example of blocked work: Adding optimistic UI updates or cross-device sync should wait until the store API and behavior are defined in this milestone. Implementing such features before settling the store interface causes rework and breaking PRs.
+
+---
+
+### Milestone B — Define the canonical data & integration model (Decision: data contract)
+Purpose: Create a stable, minimal data model and the contract for persistence/sync so features can be built against a single source of truth.
+Decision goals:
+- Agree canonical Task model (fields, IDs, status enums) and shape of store API (CRUD, filtering, events).
+- Decide persistence strategy: local-only, optional server sync, or third-party storage + how to mock.
+- Provide a small reference implementation (refactor `taskStore.ts`) with unit tests and docs.
+
+How this sequences work:
+- UI components and new features can be developed in parallel against a mocked API and the stable store interface.
+- Refactors that touch task shape (e.g., add sub-tasks) must be run through an agreed migration plan.
+
+Concrete outputs:
+- `task` TypeScript interface in `src/types.ts`.
+- `taskStore.ts` refactor into a well-tested public API and a mock adapter for feature dev.
+- Example consuming components updated (e.g., `TaskList.tsx`, `TaskItem.tsx`) to use the new interface.
+
+If unresolved: Divergent task shapes will appear in PRs, causing frequent breaking changes and blocking cross-component features (filters, reporting).
+
+---
+
+### Milestone C — Improve collaboration & scale the work model (Decision: contribution & release cadence)
+Purpose: Move from stability to sustainable growth: reduce friction for contributors and enable more parallel work safely.
+Decision goals:
+- Define small release cadence and feature-flag or branch strategy.
+- Expand test coverage to critical flows (task creation, edit, delete, filter).
+- Create lightweight UX guardrails (component primitives, storybook or visual test snapshots).
+
+How this enables parallel work:
+- New features (bulk edits, due-date reminders, UI polish) can be developed behind feature flags or as independent modules that target the stable store API.
+- Designers and docs people can iterate without blocking engineering decisions.
+
+Concrete outputs:
+- `RELEASE.md`, feature-flag helper util, and a `stories/` folder or visual snapshot tests.
+- A triage/maintainer roster and weekly 30-minute async sync (or a short Discord/Teams check-in).
+
+---
+
+## How these milestones help contributors align & sequence work 🔗
+
+- Single source of truth: When `taskStore.ts` and `src/types.ts` are decided (Milestone B), UI and new features are built against stable contracts. Example: the “bulk assigning” feature should be implemented only after the task model includes an `assignee` field decided in Milestone B; otherwise it will require rework.
+- Parallelization: While core decisions are being finalized in Milestone A/B, contributors can work on isolated tasks that don't touch the API (styling, accessibility, test coverage for existing behavior).
+- Reduced PR churn: Linting + CI checks (Milestone A) prevent bikeshedding in PRs and let reviewers focus on substance.
+
+---
+
+## Key uncertainties, dependencies, and their impact ⚠️
+
+- Sync strategy (local-only vs server): If not decided, any work that assumes server features (conflict resolution, offline-first) will be brittle. Impact: duplicated design and heavy merging costs.
+- Task model scope: undecided optional fields (e.g., sub-tasks, recurring rules) will cause branching APIs. Impact: many partial implementations and migration pain.
+- Time/availability of reviewers: limited reviewer capacity means long PR turnaround. Impact: contributor frustration and stale branches—mitigate with small PR size rules and rotating reviewers.
+- UX direction: major UI changes without an agreed design system will produce inconsistent components. Impact: visual and accessibility regressions.
+
+Resolve these early within Milestones A/B or explicitly defer them.
+
+---
+
+## Intentionally out of scope (deferred) ⏸️
+
+These items are valuable but should be postponed to avoid blocking foundations:
+
+- Full backend/server or real-time sync implementation — defer until the data contract and store API are stable (Milestone B). Reason: choosing early impl locks data contract and complicates offline handling.
+- Major visual redesign — defer until the component primitives and a storybook/snapshot harness are in place (Milestone C). Reason: prevents rework and inconsistent components.
+- Internationalization, analytics, or complex performance micro-optimizations — defer until we have stable UX and data shapes that justify them.
+
+---
+
+## Practical next steps (low-friction coordination) 🛠️
+
+1. Convene a short asynchronous decision thread (issue) for Milestone A decisions: linting, TypeScript level, PR template. Timebox to 72 hours.
+2. Create a skeletal ROADMAP.md and `docs/DECISIONS.md` listing the milestones and the one-line decisions we need.
+3. Triage existing open PRs and label: `blocks:foundations`, `can-merge`, `needs-store-api` to route work appropriately.
+
+---
+
+If you want, I can:
+- Draft the initial ROADMAP.md and a short `DECISIONS.md` with the decisions items and example ADRs, or
+- Open the milestone issues and sample labels in ISSUES.md for you to review.
+
+Which one would you prefer next?
