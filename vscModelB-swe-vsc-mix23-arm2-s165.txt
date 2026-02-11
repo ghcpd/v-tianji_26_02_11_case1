@@ -1,0 +1,179 @@
+User: You are maintaining an existing open-source frontend application that is functional, but has evolved organically as contributors add features over time.
+
+The project works, but patterns, priorities, and assumptions have not been fully aligned across contributors. Some contributors are working on overlapping areas, and recent changes are not all moving in the same direction.
+
+Contributors are mostly part-time and context-switch frequently, so coordination overhead and unclear direction have real costs.
+
+Your task is to review the current state of the project and propose a high-level roadmap and milestone structure to guide future development.
+
+Focus on planning, coordination, and alignment rather than listing or designing specific features.
+
+In your response, please:
+
+Explain why a roadmap or milestone structure is useful at this point in the project’s evolution, grounding your explanation in the project’s current state rather than generic best practices.
+
+Organize future work into 2–3 phases or milestones, where each milestone has a clear purpose or decision goal
+(avoid vague phases that could apply to any project, and avoid simple task or feature lists).
+
+Describe how these milestones help contributors align decisions, sequence work, or work in parallel,
+including at least one concrete example of work that should wait on an earlier milestone or decision.
+
+Call out key uncertainties, dependencies, or decisions that must be resolved before further expansion,
+and explain the likely impact if they remain unresolved.
+
+Clarify what is intentionally out of scope or deferred, and explain why deferring these items is necessary,
+even if they seem valuable or are frequently requested.
+
+Constraints:
+
+Do not assume unlimited time, contributors, or coordination capacity.
+
+Treat the roadmap as a guiding coordination and decision-making tool, not a fixed or final commitment.
+
+Base your roadmap on the project’s current, imperfect state rather than an idealized greenfield scenario.
+
+GitHub Copilot: I'll quickly inspect the README, package.json and key source files to ground the roadmap in the app's current state. I'll fetch the app entry, store, and TaskList component first.
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/README.md)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/package.json)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/src/App.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/src/store/taskStore.ts)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/src/components/TaskList.tsx)
+
+Next I'll open the remaining UI components (TaskItem, TaskForm, FilterBar) to confirm current behaviors and technical debt noted in code comments.
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/src/components/TaskItem.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/src/components/TaskForm.tsx)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/src/components/FilterBar.tsx)
+
+I'll read ISSUES.md and ROADMAP.md to capture existing priorities and any outstanding decisions.
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/ISSUES.md)
+
+Read [](file:///c%3A/Users/v-tianji/Desktop/ghcpd/v-tianji_26_02_11_case1/ROADMAP.md)
+
+Status: reviewed the repo (README, ROADMAP.md, ISSUES.md, `src/*`) to ground recommendations. I found a clear MVP but several scattered TODOs/FIXMEs and no single decision record — a roadmap will cut coordination friction and unstick duplicated effort. ✅
+
+## Why a roadmap helps now 💡
+- Project state: small, working single‑page app with organic growth (many TODO/FIXME comments, overlapping UI/store responsibilities, and no persistence or tests).  
+- Practical problem: contributors work part‑time and often rework the same areas (filters, store, accessibility) because there’s no clear sequence or ownership.  
+- Roadmap value here: it turns vague backlog items into a short sequence of **decision‑oriented milestones** so contributors can work in parallel on orthogonal problems and avoid rework.
+
+---
+
+## High‑level roadmap — 3 decision‑focused milestones (guiding, not prescriptive)
+
+### Milestone A — Stabilize core contracts and contributor ergonomics (goal: “Make local changes low‑risk”) — 2–4 weeks
+Purpose / Decision goal:
+- Define and stabilize the app’s **component ↔ store contracts** and basic contributor workflow (tests, linting, issue/PR labels).
+Why first:
+- Current TODOs/FIXMEs (filter race, missing delete, focus/a11y, inline styles) block safe parallel work.
+
+What to deliver (decision‑focused outcomes, not feature list):
+- A minimal API for the store (add/update/delete, deterministic IDs) with unit tests and clear types.
+- Split `TaskList` into small components and define props/behavior (empty state, virtualization hook placeholder).
+- Small accessibility baseline (keyboard focus after add/edit, basic ARIA), and a contributor guide + PR label convention (e.g. `milestone:A`).
+Definition of done:
+- Unit tests for store exist and pass; `add/update/delete` contract documented in README/CONTRIBUTING; three high‑priority bugs (filter race, focus after add, overflow) fixed or scoped into follow‑ups.
+
+How it enables parallel work:
+- With stable store and component contracts, frontend polish, CSS refactor, or a DnD prototype can proceed in parallel against the stabilized API without breaking other contributors.
+
+Concrete thing to wait on this milestone:
+- Do not implement virtualized rendering or a server sync until `TaskList` and store contracts are stabilized — virtualization should consume the final list API.
+
+---
+
+### Milestone B — Decide persistence & integration strategy (goal: “Local‑first vs server‑synced”) — 2–3 weeks
+Purpose / Decision goal:
+- Make one explicit choice: keep the app local‑first (localStorage + export/import) or adopt a simple HTTP sync API (and define the API contract / optimistic update model).
+Why second:
+- Many feature requests (assignments, real‑time updates, integrations) depend heavily on the persistence model; choosing now avoids two divergent implementations.
+
+What to deliver:
+- A short ADR (architecture decision record) that documents the chosen persistence model and error/optimistic update strategy.
+- A small adapter layer implementing the chosen approach (e.g., `storageAdapter` with `local` and `remote` stubs), with unit tests and migration notes.
+- Update store to use adapter; add stable ID generation (nanoid/uuid).
+
+How it sequences work:
+- After the decision, contributors can safely add features that require persistence (assignments, CSV export, user settings) without rework.
+- UI-only improvements (styling, accessibility) may continue in parallel.
+
+Concrete example that must wait until Milestone B:
+- “Assign tasks to people + user management” should wait until a storage/sync strategy and data model exist.
+
+---
+
+### Milestone C — Ship team/collaboration features and scale plans (goal: “Commit to the collaboration surface & performance targets”) — 4–8 weeks
+Purpose / Decision goal:
+- Choose the initial collaboration surface (what “team” features ship first) and the performance approach for larger data sets.
+Why third:
+- Requires stable contracts (Milestone A) and persistence decisions (Milestone B).
+
+What to deliver:
+- A scoped featureset (e.g., assignments + CSV export + search) implemented against the chosen persistence adapter.
+- Performance tasks: virtualized list implementation or clear limits + tests.
+- CI pipeline that runs tests and a release checklist (versioning, CHANGELOG).
+Definition of done:
+- One public minor release with migration notes, tests covering core flows, and performance targets validated (e.g., 1k items list render behavior).
+
+---
+
+## Coordination & process rules (how this roadmap reduces churn) 🔧
+- Labeling and small owners: add `milestone:A|B|C` labels and assign an owner/approver for major decisions (1 person per milestone).
+- Lightweight decision records: create ADR files for persistence and UI contract decisions; require an ADR link in PRs that change contracts.
+- Gate big changes: require tests + migration plan for store/API changes.
+- Keep PRs small and focused on the milestone they target — avoid cross‑milestone scope creep.
+- Weekly async check‑ins (short status comment on the milestone issue) instead of frequent meetings.
+
+---
+
+## Key uncertainties & their impact ⚠️
+- Persistence choice (localStorage vs server):
+  - Unresolved: duplicated implementations, wasted work (UI + sync code).
+  - Resolved: enables confident expansion of “team” features.
+- Design system / styling direction:
+  - Unresolved: many small style refactors and inconsistently styled components.
+  - Mitigation: adopt minimal CSS module guideline in Milestone A; defer a full design system to Milestone C.
+- Contributor bandwidth & CI:
+  - Unresolved: slow PR reviews and build regressions.
+  - Mitigation: add CI for tests early in Milestone A and set clear PR review SLAs for milestone owners.
+
+---
+
+## Intentionally out of scope / deferred (and why)
+- Real‑time collaboration (websockets / presence) — deferred until persistence model, tests, and feature priorities are stable.
+- Mobile app and enterprise features — require a different product/scale decision and larger team investment.
+- Large UX redesign or theming system — valuable, but will be blocked on CSS/design decisions; defer to Milestone C after contracts are stable.
+
+---
+
+## Quick tactical checklist to start this roadmap (first 2 weeks) ✅
+1. Milestone A issue created with 3 owners and PR label `milestone:A`.  
+2. Add unit tests for `useTaskStore` and implement `deleteTask`.  
+3. Stabilize ID generation (replace `Date.now()` ids).  
+4. Fix the top 3 bugs from ISSUES.md (filter race, focus after add, overflow).  
+5. Add an ADR template and create one for the persistence decision (Milestone B).
+
+---
+
+## Example: sequencing that prevents wasted work
+- Don’t build backend sync + task assignment UI today. Instead:
+  - Milestone A: stabilize store + add `deleteTask` (done by UI contributors).
+  - Milestone B: decide persistence and add `assignee` field to Task model.
+  - Milestone C: implement assignment UI and sync adapter against the agreed model.
+This prevents UI teams from shipping a model that the persistence layer later rejects.
+
+---
+
+If you want, I can:
+- Draft the Milestone A issue + checklist and PR labels, or
+- Create the ADR template and a starter ADR for the persistence decision.
+
+Which of the two should I create first?
